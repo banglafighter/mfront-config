@@ -1,0 +1,6 @@
+{
+  "extends": "mfront-config/tsconfig.node.json",
+  "include": [
+    "*.config.ts"
+  ]
+}
