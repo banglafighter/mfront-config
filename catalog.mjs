@@ -4,6 +4,9 @@ export const catalog = {
     react: "^19.2.4",
     "react-dom": "^19.2.4",
 
+    // HTTP
+    axios: "^1.18.1",
+
     // State management
     zustand: "^5.0.11",
 
