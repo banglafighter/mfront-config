@@ -6,6 +6,11 @@ export const catalog = {
 
     "react-router": "^7.15.1",
 
+    // Localization
+    i18next: "^26.2.0",
+    "i18next-browser-languagedetector": "^8.2.1",
+    "react-i18next": "^17.0.8",
+
     // HTTP
     axios: "^1.18.1",
 
