@@ -9,6 +9,7 @@ export interface MFrontConfig {
     name: string;
     platforms: { web: PlatformConfig; mobile?: PlatformConfig };
     envDir?: string;
+    publicEnvKeys?: readonly string[];
     base?: string;
     open?: boolean;
     capacitor?: { appId: string; appName: string };
