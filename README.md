@@ -2,6 +2,8 @@
 
 Shared TypeScript presets and a Vite factory for React, Tailwind CSS and MFront. ESM, Node 24+, pnpm 12.4.2. Licensed under Apache-2.0.
 
+[How mfront-config works](docs/mfront-config.adoc) covers the starter, environment settings, TypeScript presets and library packaging.
+
 ## Use in a workspace
 
 1. Extract the package to mfront-dependency/mfront-config. The workspace should include mfront-dependency/*.

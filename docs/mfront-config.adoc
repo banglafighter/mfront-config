@@ -1,0 +1,188 @@
+= How mfront-config works
+
+When you run `pnpm start`, the starter opens on port 1204. To change the port, edit the application's `mfront.config.ts`. To change where the browser sends API requests, edit the environment file. To change what happens when that URL is missing, edit the application's `src/config/app-config.ts`.
+
+This guide follows the web starter in the MFront development workspace. All application paths are relative to `application/starter/ui/` unless marked as workspace paths.
+
+== Where to make a change
+
+[cols="2,3",options="header"]
+|===
+|Task |File or setting
+|Choose a port, output folder or asset base path |Application `mfront.config.ts`
+|Open the browser automatically |Set `open` in `mfront.config.ts`
+|Share a public value with browser code |Declare its name in `publicEnvKeys` and supply the value in the environment
+|Change the API endpoint for staging |Workspace `uienv/.env.staging`
+|Set application defaults |Application `src/config/app-config.ts`
+|Change which files TypeScript checks |Application `tsconfig.json`
+|Change shared compiler rules |Library `typescript/tsconfig.*.json`
+|Change platform or mode parsing |Library `src/index.ts`
+|Change the Vite plugins or build defaults |Library `src/vite.ts`
+|Change workspace dependency versions |Library `catalog.mjs` or the workspace catalog
+|===
+
+== Run the starter and build the site
+
+[source,text]
+----
+Workspace package.json
+  -> starter package.json
+     -> vite (start) or TypeScript check followed by vite build
+        -> vite.config.ts imports mfront.config.ts
+        -> createViteConfig() selects the platform and environment
+        -> Vite starts the server or writes the output directory
+        -> browser code reads public values through env from mfront
+----
+
+Run these commands from the root of an existing development workspace with Node.js 24 or later and pnpm 12.4.2.
+
+[source,sh]
+----
+pnpm install
+pnpm start
+----
+
+Open the URL printed by Vite. Stop the server with Ctrl+C. Run `pnpm build` from the same folder to type-check the starter and build the web application. The starter writes to `application/starter/ui/dist/` by default.
+
+== Configure the application
+
+=== Describe the platform
+
+In `mfront.config.ts`, use `defineConfig` for editor completion and TypeScript checking. It returns the supplied object unchanged. The following example adds an optional public title to the starter.
+
+[source,typescript]
+----
+import { defineConfig } from "mfront-config"
+
+export default defineConfig({
+    name: "starter",
+    open: true,
+    platforms: {
+        web: { port: 1204, buildDir: "dist" }
+    },
+    publicEnvKeys: ["APP_TITLE"]
+})
+----
+
+The configuration contract requires `name` and a web platform. Each platform has a numeric `port` and a `buildDir`. The mobile platform is optional. The Vite factory does not use the application name or the optional Capacitor metadata to create a native project.
+
+=== Connect the configuration to Vite
+
+Vite loads `vite.config.ts`. This file imports the application settings explicitly and supplies the UI package directory as the root.
+
+[source,typescript]
+----
+import { createViteConfig } from "mfront-config/vite"
+import config from "./mfront.config.ts"
+
+export default createViteConfig({ ...config, root: import.meta.dirname })
+----
+
+The factory resolves `envDir` relative to this root. Its default of `../../../uienv` reaches the workspace root from `application/starter/ui`. If your UI directory moves, adjust `envDir` accordingly.
+
+The factory enables React and Tailwind CSS, deduplicates React and React DOM, and defaults `base` to `/`. For a site served under a subdirectory, set the asset base path, for example `base: "/portal/"`. Configure the router's basename separately when needed.
+
+Builds split CSS, disable source maps and use a chunk warning threshold of 1000 kB. The selected platform controls the output folder.
+
+== Select an environment
+
+The `parseAppConfig` function in `src/index.ts` receives the Vite mode, command and configured platforms. A bare environment selects web. A platform alone uses development for serving and production for building.
+
+[cols="3,1,2",options="header"]
+|===
+|Command from the UI package |Platform |Environment
+|`pnpm exec vite` |web |development
+|`pnpm exec vite build` |web |production
+|`pnpm exec vite --mode staging` |web |staging
+|`pnpm exec vite build --mode web:staging` |web |staging
+|`pnpm exec vite --mode mobile` |mobile |development
+|`pnpm exec vite build --mode mobile:production` |mobile |production
+|===
+
+The last two commands require `platforms.mobile`. The web starter omits it. An unknown platform in a two-part mode, a missing platform configuration, an empty environment or the reserved environment name `local` stops configuration. Environment names accept letters, digits, underscores and hyphens.
+
+Direct Vite commands skip the starter's separate TypeScript check. Use `pnpm typecheck` before a custom build.
+
+== Trace an API URL into the browser
+
+Create the optional workspace file `uienv/.env.staging` to try the following example. Use the application configuration above so that `APP_TITLE` is allowed.
+
+[source,ini]
+----
+API_BASE_URL=https://api.example.com
+APP_TITLE=Starter Preview
+PORT=1300
+----
+
+From the UI package run `pnpm exec vite --mode staging`.
+
+. The mode selects web and the staging environment.
+. The Vite factory calls `loadEnv` for that environment. It selects exact public keys from the result. The shared keys are `API_BASE_URL` and `ASSETS_BASE_URL`. This application also allows `APP_TITLE`.
+. The server requests port 1300. The port must be an integer from 1 through 65535. Use the terminal URL to see the actual listening port.
+. Vite injects the selected strings and platform metadata into `+__APP_ENV__+`. The factory disables automatic environment exposure through Vite's usual prefix mechanism.
+. The environment reader in `mfront-core/src/config/environment.ts` wraps those values. Application code imports `env` and `EnvKey` from `mfront`.
+
+In `src/config/app-config.ts`, read the values and choose defaults for missing settings.
+
+[source,typescript]
+----
+import { env, EnvKey, type MConfig } from "mfront"
+
+export default class AppConfig implements MConfig {
+    defaultTitle = env.string("APP_TITLE", "Starter")
+    apiBaseUrl = env.string(EnvKey.API_BASE_URL, "/")
+}
+----
+
+With the staging file, the title reads “Starter Preview” and the API base URL reads `https://api.example.com`. Without those values the defaults are “Starter” and `/`.
+
+*Public values are visible in the browser.* Keep credentials, private tokens and signing keys out of these settings. Restart the development server after changing environment files. Rebuild and redeploy to change values in a compiled site.
+
+=== Diagnose unexpected values
+
+* A missing application key usually means it was absent from `publicEnvKeys`, the selected environment file, or both. Check the resolved directory as well.
+* `PORT` is a server override. The port inside `+__APP_CONFIG__+` records the platform's configured port, so this example still reports 1204 in that metadata.
+* The factory reserves `PORT`, `+__APP_CONFIG__+` and `+__proto__+`. Use a letter or underscore first in a custom key, followed by letters, digits or underscores.
+
+== Share TypeScript settings
+
+The starter uses a single `tsconfig.json` for application files and build configuration.
+
+[source,json]
+----
+{
+  "extends": "mfront-config/tsconfig.browser.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["react", "react-dom", "vite/client", "node"]
+  },
+  "include": ["src", "*.config.ts"]
+}
+----
+
+* `tsconfig.base.json` provides strict checking, ES2022, ES modules, bundler resolution and type checking without output.
+* `tsconfig.browser.json` extends the base with JSX, browser APIs and React types.
+* `tsconfig.node.json` extends the base with Node types and TypeScript extension imports for tooling.
+
+The starter adds Node types for configuration files. A package can override its own compiler options without changing the shared presets.
+
+== How the development workspace resolves versions
+
+During installation, the workspace's `.pnpmfile.mjs` imports `mfront-dependency/mfront-config/catalog.mjs`. Its `updateConfig` hook merges shared versions into the default catalog. Workspace entries take precedence. For example, a package declaring `"react": "catalog:"` receives the workspace's React version range.
+
+This hook needs the library checkout before installation. The package's distribution file list omits `catalog.mjs`. A standalone application using compiled packages should supply its own dependency versions or workspace catalog and avoid the checkout-specific hook.
+
+== Build the configuration library itself
+
+Run the following commands inside `mfront-config` when maintaining the library.
+
+[source,sh]
+----
+pnpm typecheck
+pnpm test
+pnpm pack
+----
+
+The checkout exposes `src/index.ts` and `src/vite.ts` directly. The library's own `tsconfig.json` configures editor support. Its `tsconfig.build.json` enables NodeNext resolution, emits JavaScript and declarations into `dist/`, and rewrites relative TypeScript import extensions.
+
+The test script runs configuration tests and builds the library. Packing runs the build again through `prepack`. The package's `publishConfig` maps the main entry and the Vite entry to compiled files for pnpm packaging. The shared TypeScript presets remain JSON files. Inspect the archive before releasing to confirm the exported paths exist.
