@@ -46,6 +46,7 @@ for (const [mode, dir] of [['production', 'dist'], ['mobile:production', 'dist-m
             const settings = config({ mode, command: 'build' })
             assert.equal(settings.build.outDir, dir)
             assert.equal(settings.server.port, 1305)
+            assert.notEqual(settings.server.strictPort, true)
             const result = await build({
                 ...settings, mode, configFile: false, logLevel: 'error',
                 plugins: [...settings.plugins, {

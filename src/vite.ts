@@ -39,7 +39,7 @@ export function createViteConfig(options: ViteAppOptions): UserConfigExport {
             envDir: false,
             envPrefix: [],
             plugins: [react(), tailwindcss()],
-            server: { port, strictPort: true, open: options.open ?? true },
+            server: { port, open: options.open ?? true },
             resolve: { dedupe: ['react', 'react-dom'] },
             build: {
                 outDir: config.buildDir,
