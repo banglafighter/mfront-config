@@ -23,6 +23,7 @@
   "files": [
     "dist",
     "typescript",
+    "catalog.mjs",
     "README.md",
     "LICENSE"
   ],
@@ -40,7 +41,8 @@
     "./tsconfig.base.json": "./typescript/tsconfig.base.json",
     "./tsconfig.browser.json": "./typescript/tsconfig.browser.json",
     "./tsconfig.node.json": "./typescript/tsconfig.node.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./catalog.mjs": "./catalog.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -87,10 +89,15 @@
       "./tsconfig.base.json": "./typescript/tsconfig.base.json",
       "./tsconfig.browser.json": "./typescript/tsconfig.browser.json",
       "./tsconfig.node.json": "./typescript/tsconfig.node.json",
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./catalog.mjs": "./catalog.mjs"
     }
   },
   "types": "./src/index.ts",
   "module": "./src/index.ts",
-  "main": "./src/index.ts"
+  "main": "./src/index.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/banglafighter/mfront-config.git"
+  }
 }
