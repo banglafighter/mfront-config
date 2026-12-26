@@ -4,6 +4,9 @@ export const catalog = {
     react: "^19.2.4",
     "react-dom": "^19.2.4",
 
+    // State management
+    zustand: "^5.0.11",
+
     // TypeScript
     typescript: "~6.0.2",
     "@types/node": "^25.3.2",
