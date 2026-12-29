@@ -65,7 +65,33 @@ In the starter's `package.json`, React and the build tools use the catalog. The 
 }
 ----
 
-During `pnpm install`, the workspace's `.pnpmfile.mjs` imports `catalog.mjs`. The `updateConfig` hook merges its entries into the default pnpm catalog. If the workspace defines the same key in the `catalog` section of `pnpm-workspace.yaml`, the workspace value wins.
+=== Why the workspace uses `.pnpmfile.mjs`
+
+The shared catalog is a JavaScript file. The workspace uses pnpm's https://pnpm.io/pnpmfile[`updateConfig` hook] to make those versions available to packages that declare `"catalog:"`. Place this file beside `pnpm-workspace.yaml` at the workspace root.
+
+[source,javascript]
+----
+import { catalog } from "./mfront-dependency/mfront-config/catalog.mjs"
+
+export const hooks = {
+    updateConfig(config) {
+        const catalogs = config.catalogs ?? {}
+        return {
+            ...config,
+            catalogs: {
+                ...catalogs,
+                default: { ...catalog, ...catalogs.default },
+            },
+        }
+    },
+}
+----
+
+. pnpm reads the workspace settings and calls `updateConfig` before resolving dependencies.
+. The hook starts with the shared versions and applies the workspace's default catalog last. For example, a local `vite` entry overrides only the shared Vite range. Named catalogs remain available.
+. pnpm resolves `"catalog:"` references using the merged default catalog. The hook does not write to the YAML file, install packages by itself or change explicit versions in a package manifest.
+
+The relative import requires the local `mfront-config` checkout before the first installation. If the catalog file is missing, complete the repository setup before running pnpm.
 
 === Manage project versions in pnpm-workspace.yaml
 
@@ -105,7 +131,11 @@ Run `pnpm install` from the workspace root. Review the resolved versions in `pnp
 . Run `pnpm install` from the workspace root.
 . Review `pnpm-lock.yaml` and test the affected packages. The catalog specifies acceptable ranges. The lockfile records the exact versions pnpm selected. An existing version can stay in place if it still satisfies the new range.
 
-This hook needs the library checkout before installation. The package's distribution file list omits `catalog.mjs`. A standalone application using compiled packages should supply its own dependency versions or workspace catalog and avoid the checkout-specific hook.
+=== Use the installed package
+
+The published package includes and exports `catalog.mjs`. After installation, a generator can read the shared versions with `import { catalog } from "mfront-config/catalog.mjs"`.
+
+For a standalone application, keep the required versions in `pnpm-workspace.yaml` or use explicit versions in `package.json`. A clean installation needs those versions before the package is available in `node_modules`.
 
 == Where to make a change
 
