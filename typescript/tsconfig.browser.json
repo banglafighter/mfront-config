@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
+  "files": ["./styles.d.ts"],
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": [
